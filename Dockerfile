@@ -7,7 +7,7 @@
 # prosody, jicofo, jvb, nginx and jibri all come up in one container from
 # the same templates and scripts upstream ships and tests.
 #
-# We target the `stable-11248-3` release tag. The Debian packages come from
+# We target the `stable-11509-2` release tag. The Debian packages come from
 # the jitsi stable apt repo (and packages.prosody.im for prosody), pinned
 # below to the versions installed in that release's images.
 #
@@ -18,18 +18,18 @@
 # recordings, jibri) run as root, and every upstream service and config
 # oneshot is started as `s6` (see patches/apply-patches.sh).
 
-# Every jitsi image is pinned to the stable-11248-3 tag *and* its multi-arch
+# Every jitsi image is pinned to the stable-11509-2 tag *and* its multi-arch
 # index digest, so a re-pointed tag can't change what we build. The digest is
 # what's enforced (a tag next to a digest is ignored), so a bump changes both
 # on every line below, including the base-java FROM. Upstream publishes to
 # GHCR only since stable-11146 (jitsi/docker-jitsi-meet#2271).
 
 # Named stages we'll COPY templates, scripts and binaries from.
-FROM ghcr.io/jitsi/web:stable-11248-3@sha256:f2b3f749deb9b9d6d5b96cba50dc67f9c23a218af4fa13c63a7f17812ce4e147 AS web-src
-FROM ghcr.io/jitsi/prosody:stable-11248-3@sha256:3f1943334f2c07244d2f2ec582fa7b59e226d461ef97db267f0a92cbba13b968 AS prosody-src
-FROM ghcr.io/jitsi/jicofo:stable-11248-3@sha256:b934149573661e2d8e020e47bd81521263a7289de5fb38ba7da95d5b70933cd2 AS jicofo-src
-FROM ghcr.io/jitsi/jvb:stable-11248-3@sha256:d8e100c3573d0935aaa93b02daaa7f74d172042f2518c5f7e6036125c1d4ba7e AS jvb-src
-FROM ghcr.io/jitsi/jibri:stable-11248-3@sha256:4b1531c4698131c86991516e171506bdcdb73617d8921aec192eba891e30bd1e AS jibri-src
+FROM ghcr.io/jitsi/web:stable-11509-2@sha256:8ecf685e42f060726b02e45b8f50568129162bff16d0cb9f3986afadeef2de8d AS web-src
+FROM ghcr.io/jitsi/prosody:stable-11509-2@sha256:75dc37e156d86f84f30e3f541d57c261bfaa5e4e95ab1acc900104d93daf9053 AS prosody-src
+FROM ghcr.io/jitsi/jicofo:stable-11509-2@sha256:25733432ccc7ea71e6a0fc210f2bd7607824602b3ff4f912bd47b6d9e1496921 AS jicofo-src
+FROM ghcr.io/jitsi/jvb:stable-11509-2@sha256:2d78cedf7598050e2ad8158181918a55acbb5444a52567205feb0fb4dd547c52 AS jvb-src
+FROM ghcr.io/jitsi/jibri:stable-11509-2@sha256:214a44feb02c6983794d819f0e24562b0397a7687fc687c49a04f486860069fa AS jibri-src
 
 # Final image inherits from jitsi/base-java which already has:
 #   * Debian trixie
@@ -40,7 +40,7 @@ FROM ghcr.io/jitsi/jibri:stable-11248-3@sha256:4b1531c4698131c86991516e171506bdc
 #   * the jitsi/stable apt repo + debian trixie-backports
 #   * openjdk-21 (needed for jicofo, jvb and jibri)
 #   * the unprivileged `s6` user every service runs as
-FROM ghcr.io/jitsi/base-java:stable-11248-3@sha256:cb50e63d630804b92e6405766dcb9597b5e59ae0f25772aa28cde7619d400e8b
+FROM ghcr.io/jitsi/base-java:stable-11509-2@sha256:201b548a613328e7fbffcfa19f2b414d9e62a92d3b1783789ec0abc20f84fd4d
 
 USER root
 ARG DEBIAN_FRONTEND=noninteractive
@@ -59,35 +59,35 @@ COPY --from=prosody-src /usr/share/keyrings/prosody.gpg /usr/share/keyrings/pros
 # bootstrap and recordings sidecar.
 #
 # Packages from the third-party jitsi and prosody.im apt repos are pinned to
-# exact versions (what the stable-11248-3 images have installed), so a new
+# exact versions (what the stable-11509-2 images have installed), so a new
 # upstream package can't slip into a rebuild. Bump them together with the
 # image digests.
 #
 # lua-inspect: the bundled prosody plugins `require "inspect"` (mod_auth_token
-# fails to load without it). stable-11248-1's prosody image briefly dropped it
-# (jitsi/docker-jitsi-meet#2346); stable-11248-2 restored it, as here.
+# fails to load without it). Upstream's prosody image dropped it again in
+# stable-11509 (jitsi/docker-jitsi-meet 8092f41); we keep installing it.
 RUN apt-dpkg-wrap apt-get update && \
     apt-dpkg-wrap apt-get install -y \
         `# web` \
         dnsutils jq nginx-extras socat \
-        jitsi-meet-web=1.0.9442-1 \
+        jitsi-meet-web=1.0.9644-1 \
         `# prosody` \
-        lua5.4 prosody=13.0.7-1~trixie2 \
+        lua5.4 prosody=13.0.8-1~trixie1 \
         libldap-common sasl2-bin libsasl2-modules-ldap \
         lua-cyrussasl lua-inspect lua-ldap lua-luaossl lua-sec lua-unbound \
         `# jicofo` \
-        jicofo=1.0-1205-1 \
+        jicofo=1.0-1233-1 \
         `# jvb` \
         curl iproute2 libpcap0.8 \
-        jitsi-videobridge2=2.3-318-gbf271b11f-1 \
+        jitsi-videobridge2=2.3-358-gf8efaa72c-1 \
         `# jibri (chrome comes from the jibri image below)` \
-        jibri=8.0-235-g87bcd3c-1 \
+        jibri=8.0-245-gc238ad7-1 \
         dbus dbus-x11 fonts-noto fonts-noto-cjk \
         libatk-bridge2.0-0 libatk1.0-0 libatspi2.0-0 libcap2-bin \
         libgl1-mesa-dri libgtk-3-0 procps pulseaudio rtkit unzip \
         `# ours` \
         python3 openssl && \
-    `# base-java ships Node.js 20 (EOL) only for the autoscaler sidecar, which` \
+    `# base-java ships Node.js (26 since stable-11509-2) only for the autoscaler sidecar, which` \
     `# we don't run (jitsi/docker-jitsi-meet#2348); drop it.` \
     apt-dpkg-wrap apt-get purge -y nodejs && \
     rm /etc/apt/sources.list.d/nodejs.sources && \
